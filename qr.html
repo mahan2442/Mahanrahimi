@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="fa">
+<head>
+<meta charset="UTF-8">
+<title>QR Generator</title>
+
+<script src="https://cdn.jsdelivr.net/npm/qrcode/build/qrcode.min.js"></script>
+
+<style>
+body{
+  font-family:tahoma;
+  text-align:center;
+  margin-top:50px;
+}
+canvas{
+  margin-top:20px;
+}
+</style>
+</head>
+
+<body>
+
+<h3>ساخت QR کد</h3>
+
+<input id="text" placeholder="لینک را وارد کن">
+<br><br>
+
+<button onclick="makeQR()">ساخت QR</button>
+<button onclick="downloadQR()">دانلود</button>
+
+<br>
+
+<canvas id="canvas"></canvas>
+
+<script>
+function makeQR(){
+  let text = document.getElementById("text").value;
+
+  if(text.trim() === ""){
+    alert("متن وارد کن");
+    return;
+  }
+
+  QRCode.toCanvas(document.getElementById("canvas"), text, function (error) {
+    if (error) console.error(error);
+  });
+}
+
+function downloadQR(){
+  let canvas = document.getElementById("canvas");
+
+  let link = document.createElement("a");
+  link.download = "qrcode.png";
+  link.href = canvas.toDataURL("image/png");
+  link.click();
+}
+</script>
+
+</body>
+</html>

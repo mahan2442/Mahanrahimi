@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="fa">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>High Contrast Flappy Bird</title>
+  <style>
+    /* Theme: Ultra-High Contrast */
+    :root {
+      --bg1: #0a0a0a; /* Very Dark Gray / Near Black */
+      --bg2: #1a1a1a; /* Dark Gray */
+      --panel: rgba(30, 30, 30, 0.9); /* Slightly Lighter Dark Panel */
+      --border: rgba(200, 200, 200, 0.3); /* Light Gray Border */
+      --text: #ffffff; /* Pure White Text */
+      --neon: #00ff00; /* Bright Green Neon */
+      --neon2: #00ffff; /* Bright Cyan Neon */
+      --bird: #ffff00; /* Bright Yellow Bird */
+      --pipe: #ff0000; /* Bright Red Pipes */
+      --ground: #222222; /* Dark Gray Ground */
+      --grid: rgba(255, 255, 255, 0.1); /* Very Subtle White Grid */
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg1); /* Black background */
+      color: var(--text);
+      font-family: 'Arial', sans-serif;
+      user-select: none;
+      touch-action: manipulation;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background:
+        linear-gradient(var(--grid) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+      background-size: 20px 20px; /* Smaller grid for clarity */
+      pointer-events: none;
+      opacity: 0.3; /* Reduced opacity for grid */
+    }
+
+    .wrap {
+      width: 100vw;
+      height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 12px;
+    }
+
+    .game {
+      position: relative;
+      width: min(94vw, 480px);
+      height: min(94vh, 720px);
+      background: radial-gradient(circle at center, rgba(0, 255, 255, 0.05), transparent 70%), /* Subtle Cyan Glow */
+                  var(--bg2); /* Dark Gray Base */
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      box-shadow: 0 0 20px rgba(0, 255, 0, 0.2), /* Green Glow */
+                  0 0 50px rgba(0, 255, 255, 0.15); /* Cyan Glow */
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+    }
+
+    canvas {
+      display: block;
+      flex-grow: 1;
+      width: 100%;
+      height: 100%;
+    }
+
+    .hud {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      padding: 14px;
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      z-index: 5;
+      pointer-events: none;
+    }
+
+    .badge {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 14px;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 0 15px rgba(0, 255, 0, 0.25); /* Green glow */
+      font-weight: 700;
+      font-size: 18px;
+      color: var(--text); /* White text */
+    }
+
+    .overlay {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      text-align: center;
+      background: radial-gradient(circle at center, rgba(0, 255, 0, 0.1), rgba(10, 10, 10, 0.9)); /* Green to Black */
+      z-index: 10;
+      padding: 20px;
+    }
+
+    .card {
+      width: min(92%, 400px);
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 28px 22px;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 0 20px rgba(0, 255, 0, 0.2), /* Green Glow */
+                  0 0 50px rgba(0, 255, 255, 0.15); /* Cyan Glow */
+    }
+
+    h1 {
+      margin: 0 0 10px;
+      font-size: clamp(30px, 5vw, 56px);
+      text-shadow: 0 0 20px rgba(0, 255, 0, 0.5); /* Strong Green Shadow */
+      color: var(--neon); /* Bright Green */
+    }
+
+    p {
+      margin: 0 0 18px;
+      line-height: 1.8;
+      color: #cccccc; /* Light Gray Text */
+    }
+
+    .btn {
+      border: none;
+      cursor: pointer;
+      padding: 14px 22px;
+      border-radius: 16px;
+      font-weight: 800;
+      font-size: 16px;
+      color: #0a0a0a; /* Black text on button */
+      background: linear-gradient(90deg, var(--neon), var(--neon2)); /* Green to Cyan */
+      box-shadow: 0 0 25px rgba(0, 255, 0, 0.5); /* Strong Green Shadow */
+    }
+
+    .hidden { display: none !important; }
+
+    .ground {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      height: 70px;
+      background: var(--ground); /* Dark Gray Ground */
+      border-top: 4px solid var(--neon); /* Bright Green Top Border */
+      box-shadow: inset 0 0 12px rgba(255,255,255,.1); /* Subtle Inner White Glow */
+      z-index: 2;
+    }
+
+    .ground-pattern {
+        position: absolute;
+        inset: 0;
+        background:
+            linear-gradient(90deg, var(--grid) 1px, transparent 1px),
+            linear-gradient(180deg, var(--grid) 1px, transparent 1px);
+        background-size: 18px 18px; /* Slightly smaller grid */
+        opacity: 0.5; /* Reduced opacity */
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="game" id="game">
+      <div class="hud">
+        <div class="badge">Score: <span id="score">0</span></div>
+        <div class="badge">Best: <span id="best">0</span></div>
+      </div>
+
+      <canvas id="canvas"></canvas>
+      <div class="ground">
+        <div class="ground-pattern"></div>
+      </div>
+
+      <div class="overlay" id="overlay">
+        <div class="card">
+          <h1>High Contrast Bird</h1>
+          <p>
+            با کلیک یا لمس، پرنده را به بالا بفرست.<br>
+            بین لوله‌های قرمز رد شو و امتیاز بگیر.
+          </p>
+          <button class="btn" id="startBtn">شروع بازی</button>
+          <p style="margin-top:14px;font-size:14px;opacity:.9;">کنترل: کلیک / لمس</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById("canvas");
+    const ctx = canvas.getContext("2d");
+    const game = document.getElementById("game");
+    const scoreEl = document.getElementById("score");
+    const bestEl = document.getElementById("best");
+    const overlay = document.getElementById("overlay");
+    const startBtn = document.getElementById("startBtn");
+
+    // Constants - Modified for high contrast theme
+    const GRAVITY = 0.35; // Slightly stronger gravity for faster feel
+    const BIRD_FLAP_FORCE = -8; // Stronger flap
+    const PIPE_SPEED = 4; // Faster pipes
+    const PIPE_WIDTH = 65; // Slightly wider pipes
+    const PIPE_GAP = 170; // Slightly smaller gap
+    const PIPE_SPAWN_INTERVAL = 1300; // Faster pipe spawning
+
+    let birdX, birdY, birdVelocityY;
+    let pipes = [];
+    let score = 0;
+    let bestScore = Number(localStorage.getItem("contrast_flappy_best") || 0);
+    let isGameOver = true;
+    let gameLoopInterval;
+    let pipeSpawnTimer;
+
+    bestEl.textContent = bestScore;
+
+    function resizeCanvas() {
+      const rect = game.getBoundingClientRect();
+      canvas.width = rect.width;
+      canvas.height = rect.height;
+    }
+
+    function resetGame() {
+      resizeCanvas();
+      birdX = canvas.width * 0.2;
+      birdY = canvas.height / 2;
+      birdVelocityY = 0;
+      pipes = [];
+      score = 0;
+      scoreEl.textContent = score;
+      isGameOver = false;
+      overlay.classList.add("hidden");
+
+      clearInterval(gameLoopInterval);
+      clearInterval(pipeSpawnTimer);
+
+      gameLoopInterval = setInterval(gameLoop, 1000 / 60); // ~60 FPS
+      pipeSpawnTimer = setInterval(spawnPipe, PIPE_SPAWN_INTERVAL);
+    }
+
+    function spawnPipe() {
+      if (isGameOver) return;
+      const minHeight = canvas.height * 0.15; // Higher minimum gap
+      const maxHeight = canvas.height * 0.85; // Lower maximum gap
+      const pipeTopHeight = Math.floor(Math.random() * (maxHeight - minHeight + 1)) + minHeight;
+      const pipeBottomY = pipeTopHeight + PIPE_GAP;
+
+      pipes.push({
+        x: canvas.width,
+        topHeight: pipeTopHeight,
+        bottomY: pipeBottomY,
+        scored: false
+      });
+    }
+
+    function drawBackground() {
+      ctx.fillStyle = "var(--bg1)"; // Black background
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Subtle radial gradient for depth
+      const grad = ctx.createRadialGradient(
+        canvas.width / 2, canvas.height / 2, 30,
+        canvas.width / 2, canvas.height / 2, Math.max(canvas.width, canvas.height) * 0.8
+      );
+      grad.addColorStop(0, "rgba(0, 255, 255, 0.05)"); // Faint Cyan center
+      grad.addColorStop(1, "rgba(10, 10, 10, 0.8)");  // Dark Gray edges
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+    }
+
+    function drawGround() {
+      ctx.fillStyle = "var(--ground)"; // Dark Gray ground
+      ctx.fillRect(0, canvas.height - 70, canvas.width, 70);
+      ctx.fillStyle = "var(--neon)"; // Bright Green top border
+      ctx.fillRect(0, canvas.height - 70, canvas.width, 4);
+    }
+
+    function drawBird() {
+      ctx.fillStyle = "var(--bird)"; // Bright Yellow bird
+      ctx.shadowBlur = 18;
+      ctx.shadowColor = "rgba(255, 255, 0, 0.7)"; // Yellow shadow
+      const birdRadius = 20; // Slightly larger bird
+      ctx.beginPath();
+      ctx.arc(birdX, birdY, birdRadius, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Simple beak - sharp contrast
+      ctx.fillStyle = "white";
+      ctx.shadowBlur = 0;
+      ctx.beginPath();
+      ctx.moveTo(birdX + birdRadius, birdY - 6);
+      ctx.lineTo(birdX + birdRadius + 12, birdY);
+      ctx.lineTo(birdX + birdRadius, birdY + 6);
+      ctx.fill();
+    }
+
+    function drawPipes() {
+      ctx.fillStyle = "var(--pipe)"; // Bright Red pipes
+      ctx.shadowBlur = 16;
+      ctx.shadowColor = "rgba(255, 0, 0, 0.6)"; // Red pipe shadow
+      const pipeRadius = 8; // Rounded corners for pipes
+
+      pipes.forEach(pipe => {
+        // Top pipe
+        roundRect(pipe.x, 0, PIPE_WIDTH, pipe.topHeight, pipeRadius);
+        ctx.fill();
+
+        // Bottom pipe
+        roundRect(pipe.x, pipe.bottomY, PIPE_WIDTH, canvas.height - pipe.bottomY - 70, pipeRadius); // -70 for ground height
+        ctx.fill();
+      });
+      ctx.shadowBlur = 0;
+    }
+
+    function roundRect(x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+    }
+
+    function updateGame() {
+      birdVelocityY += GRAVITY;
+      birdY += birdVelocityY;
+
+      // Boundary checks for bird
+      if (birdY + 20 > canvas.height - 70) { // Hit ground
+        birdY = canvas.height - 70 - 20;
+        birdVelocityY = 0;
+        gameOverSequence();
+      }
+      if (birdY - 20 < 0) { // Hit top
+        birdY = 20;
+        birdVelocityY = 0;
+      }
+
+      pipes.forEach((pipe, index) => {
+        pipe.x -= PIPE_SPEED;
+
+        // Check for collision with bird
+        const birdRadius = 20;
+        const pipeLeft = pipe.x;
+        const pipeRight = pipe.x + PIPE_WIDTH;
+        const birdLeft = birdX - birdRadius;
+        const birdRight = birdX + birdRadius;
+
+        // Collision with top pipe
+        if (birdY - birdRadius < pipe.topHeight && birdRight > pipeLeft && birdLeft < pipeRight) {
+          gameOverSequence();
+        }
+        // Collision with bottom pipe
+        if (birdY + birdRadius > pipe.bottomY && birdRight > pipeLeft && birdLeft < pipeRight) {
+          gameOverSequence();
+        }
+
+        // Award score if bird passes pipe
+        if (!pipe.scored && pipe.x + PIPE_WIDTH < birdX) {
+          score++;
+          scoreEl.textContent = score;
+          pipe.scored = true;
+          // Increase difficulty based on score
+          if (score % 5 === 0) { // Every 5 points
+             // Slightly increase speed, decrease gap etc. can be added here
+          }
+        }
+
+        // Remove pipes that are off-screen
+        if (pipe.x + PIPE_WIDTH < 0) {
+          pipes.splice(index, 1);
+        }
+      });
+    }
+
+    function gameLoop() {
+      if (isGameOver) return;
+      updateGame();
+      drawBackground();
+      drawPipes();
+      drawGround();
+      drawBird();
+    }
+
+    function gameOverSequence() {
+      isGameOver = true;
+      clearInterval(gameLoopInterval);
+      clearInterval(pipeSpawnTimer);
+      if (score > bestScore) {
+        bestScore = score;
+        localStorage.setItem("contrast_flappy_best", bestScore);
+        bestEl.textContent = bestScore;
+      }
+      overlay.querySelector("h1").textContent = "Game Over";
+      overlay.querySelector("p").innerHTML =
+        `امتیاز شما: <b>${score}</b><br>برای شروع دوباره کلیک کنید.`;
+      startBtn.textContent = "شروع دوباره";
+      overlay.classList.remove("hidden");
+    }
+
+    startBtn.addEventListener("click", () => {
+      if (isGameOver) {
+        resetGame();
+      } else {
+        birdVelocityY = BIRD_FLAP_FORCE;
+      }
+    });
+
+    window.addEventListener("click", (e) => {
+      if (isGameOver) {
+         // Start button handles restart logic
+      } else {
+        birdVelocityY = BIRD_FLAP_FORCE;
+      }
+    });
+
+    window.addEventListener("touchstart", (e) => {
+      if (isGameOver) {
+        // Start button handles restart logic
+      } else {
+        birdVelocityY = BIRD_FLAP_FORCE;
+        e.preventDefault();
+      }
+    }, { passive: false });
+
+
+    window.addEventListener("resize", resizeCanvas);
+
+    // Initial setup
+    resizeCanvas();
+    drawBackground();
+    drawGround();
+    overlay.classList.remove("hidden");
+  </script>
+</body>
+</html>

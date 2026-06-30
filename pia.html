@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="fa">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>پیانو رنگی جادویی 🎹✨</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            background-color: #222;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            font-family: 'Arial', sans-serif;
+            transition: background-color 0.2s ease;
+        }
+
+        h1 {
+            color: white;
+            margin-bottom: 20px;
+            text-shadow: 2px 2px 10px rgba(0,0,0,0.5);
+            pointer-events: none;
+        }
+
+        #piano {
+            display: flex;
+            width: 95vw;
+            height: 60vh;
+            gap: 10px;
+            justify-content: center;
+        }
+
+        .key {
+            flex: 1;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: transform 0.1s, box-shadow 0.1s;
+            box-shadow: 0 10px 0px rgba(0,0,0,0.3);
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            padding-bottom: 30px;
+            font-size: 2rem;
+            user-select: none;
+            touch-action: manipulation;
+        }
+
+        .key:active {
+            transform: translateY(10px);
+            box-shadow: 0 0px 0px rgba(0,0,0,0.3);
+        }
+
+        /* استایل برای نمایش پیام شروع در موبایل */
+        #start-msg {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: white;
+            padding: 20px;
+            border-radius: 20px;
+            text-align: center;
+            z-index: 100;
+            cursor: pointer;
+            box-shadow: 0 0 20px rgba(0,0,0,0.5);
+        }
+    </style>
+</head>
+<body>
+
+    <div id="start-msg">
+        <h2>🎹 روی من کلیک کن تا شروع شود!</h2>
+        <p>(برای شنیدن صدا لازم است)</p>
+    </div>
+
+    <h1>پیانو جادویی ✨</h1>
+    <div id="piano"></div>
+
+<script>
+    const pianoContainer = document.getElementById('piano');
+    const startMsg = document.getElementById('start-msg');
+    const body = document.body;
+
+    // تعریف نت‌ها، فرکانس‌ها و رنگ‌ها
+    const notes = [
+        { note: 'C', freq: 261.63, color: '#FF5252', emoji: '🍎' },
+        { note: 'D', freq: 293.66, color: '#FF4081', emoji: '🍓' },
+        { note: 'E', freq: 329.63, color: '#E040FB', emoji: '🍇' },
+        { note: 'F', freq: 349.23, color: '#7C4DFF', emoji: '🫐' },
+        { note: 'G', freq: 392.00, color: '#536DFE', emoji: '🐬' },
+        { note: 'A', freq: 440.00, color: '#448AFF', emoji: '🌊' },
+        { note: 'B', freq: 493.88, color: '#40C4FF', emoji: '🧊' },
+        { note: 'C2', freq: 523.25, color: '#64FFDA', emoji: '🍏' }
+    ];
+
+    let audioCtx = null;
+
+    // ایجاد کلیدهای پیانو
+    notes.forEach(item => {
+        const key = document.createElement('div');
+        key.className = 'key';
+        key.style.backgroundColor = item.color;
+        key.innerHTML = `<span>${item.emoji}</span>`;
+        
+        // رویداد لمس و کلیک
+        const playAction = (e) => {
+            e.preventDefault();
+            playNote(item.freq, item.color);
+        };
+
+        key.addEventListener('mousedown', playAction);
+        key.addEventListener('touchstart', playAction);
+
+        pianoContainer.appendChild(key);
+    });
+
+    // تابع تولید صدا (بدون نیاز به فایل صوتی)
+    function playNote(freq, color) {
+        if (!audioCtx) return;
+
+        const oscillator = audioCtx.createOscillator();
+        const gainNode = audioCtx.createGain();
+
+        oscillator.type = 'sine'; // صدای نرم و شبیه به زنگوله
+        oscillator.frequency.setValueAtTime(freq, audioCtx.currentTime);
+
+        gainNode.gain.setValueAtTime(0.5, audioCtx.currentTime);
+        gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 1);
+
+        oscillator.connect(gainNode);
+        gainNode.connect(audioCtx.destination);
+
+        oscillator.start();
+        oscillator.stop(audioCtx.currentTime + 1);
+
+        // افکت بصری در پس‌زمینه
+        body.style.backgroundColor = color;
+        setTimeout(() => {
+            body.style.backgroundColor = '#222';
+        }, 200);
+    }
+
+    // فعال‌سازی صدا با اولین کلیک (قانون مرورگرها)
+    startMsg.addEventListener('click', () => {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        startMsg.style.display = 'none';
+    });
+
+    // جلوگیری از منوی راست کلیک
+    window.oncontextmenu = (e) => e.preventDefault();
+
+</script>
+
+</body>
+</html>
